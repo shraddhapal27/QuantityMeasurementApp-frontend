@@ -1,0 +1,13 @@
+
+{
+    "name": "quantity-measurement-app",
+    "version": "1.0.0",
+    "description": "Quantity Measurement Application - Unit Converter, Comparison & Arithmetic",
+    "scripts": {
+        "start": "json-server --watch db.json --port 3000",
+        "dev": "json-server --watch db.json --port 3000"
+    },
+    "dependencies": {
+        "json-server": "^0.17.4"
+    }
+}
