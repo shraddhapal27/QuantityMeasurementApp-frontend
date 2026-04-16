@@ -1,0 +1,219 @@
+<div class="page-shell">
+  <header class="topbar">
+    <div>
+      <p class="kicker">Integrated with Spring Boot backend</p>
+      <h1>Quantity Measurement Dashboard</h1>
+      <p class="subtext">Work with the exact endpoints exposed by your backend: compare, convert, add, subtract, divide, and history analytics.</p>
+    </div>
+
+    <div class="account-card">
+      <div class="avatar">{{ authService.user?.name?.charAt(0) || 'G' }}</div>
+      <div>
+        <div class="account-name">{{ authService.user?.name || 'Guest user' }}</div>
+        <div class="account-meta">{{ authService.user?.email || 'Public quantity endpoints only' }}</div>
+      </div>
+      <div class="account-actions">
+        <a *ngIf="!authService.isAuthenticated" routerLink="/login" class="ghost-link">Sign in</a>
+        <button *ngIf="authService.isAuthenticated" type="button" class="ghost-link" (click)="logout()">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero-grid">
+    <div class="hero-card accent">
+      <span class="metric-label">Selected measurement family</span>
+      <strong>{{ measurementTypes[selectedType].label }}</strong>
+      <p>{{ currentUnits.length }} backend-supported units available</p>
+    </div>
+    <div class="hero-card">
+      <span class="metric-label">Selected operation count</span>
+      <strong>{{ heroMetric }}</strong>
+      <p>Successful {{ selectedOperation }} operations stored in backend history</p>
+    </div>
+    <div class="hero-card">
+      <span class="metric-label">Backend status</span>
+      <strong>{{ apiIndex?.status || 'Checking…' }}</strong>
+      <p>{{ apiIndex?.application || 'Loading API index from /api/v1/quantities' }}</p>
+    </div>
+  </section>
+
+  <app-error-banner [message]="errorMessage"></app-error-banner>
+
+  <section class="content-grid">
+    <div class="main-panel">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Measurement setup</h2>
+            <p>Choose a type, pick an operation, and submit the payload expected by your backend DTOs.</p>
+          </div>
+        </div>
+
+        <div class="chip-group">
+          <button
+            *ngFor="let type of measurementTypeKeys"
+            type="button"
+            class="chip"
+            [ngClass]="{ active: selectedType === type }"
+            (click)="selectType(type)"
+          >
+            {{ measurementTypes[type].label }}
+          </button>
+        </div>
+
+        <div class="operation-grid">
+          <button
+            *ngFor="let operation of operations"
+            type="button"
+            class="operation-card"
+            [ngClass]="{ active: selectedOperation === operation.key }"
+            (click)="selectOperation(operation.key)"
+          >
+            <strong>{{ operation.label }}</strong>
+            <span>{{ operation.helper }}</span>
+          </button>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-card">
+            <label>First value</label>
+            <input type="number" [(ngModel)]="value1" placeholder="Enter value" />
+          </div>
+          <div class="form-card">
+            <label>First unit</label>
+            <select [(ngModel)]="unit1">
+              <option *ngFor="let unit of currentUnits" [value]="unit.value">{{ unit.label }}</option>
+            </select>
+          </div>
+          <div class="form-card" *ngIf="showSecondValue">
+            <label>Second value</label>
+            <input type="number" [(ngModel)]="value2" placeholder="Enter value" />
+          </div>
+          <div class="form-card">
+            <label>{{ selectedOperation === 'convert' ? 'Target unit' : 'Second unit' }}</label>
+            <select [(ngModel)]="unit2">
+              <option *ngFor="let unit of currentUnits" [value]="unit.value">{{ unit.label }}</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button type="button" class="primary-action" (click)="runOperation()" [disabled]="isBusy">
+            Run {{ selectedOperation | titlecase }}
+          </button>
+          <app-loading-spinner [isLoading]="isBusy" label="Calling backend..."></app-loading-spinner>
+        </div>
+      </div>
+
+      <div class="panel result-panel" *ngIf="latestResult">
+        <div class="panel-head">
+          <div>
+            <h2>Latest result</h2>
+            <p>Live response mapped from <code>QuantityMeasurementDTO</code>.</p>
+          </div>
+        </div>
+
+        <div class="result-grid">
+          <div class="result-box primary">
+            <span>Operation</span>
+            <strong>{{ latestResult.operation }}</strong>
+          </div>
+          <div class="result-box">
+            <span>Result</span>
+            <strong>
+              {{ latestResult.resultString || ((latestResult.resultValue | number:'1.0-4') + ' ' + (latestResult.resultUnit || '')) }}
+            </strong>
+          </div>
+          <div class="result-box">
+            <span>Error state</span>
+            <strong>{{ latestResult.error ? 'Yes' : 'No' }}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Backend operations</h2>
+            <p>Discovered from API index.</p>
+          </div>
+        </div>
+        <ul class="plain-list">
+          <li *ngFor="let entry of apiIndex?.operations | keyvalue">
+            <strong>{{ entry.key }}</strong>
+            <span>{{ entry.value }}</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Recent history</h2>
+            <p>{{ selectedOperation }} results from backend history.</p>
+          </div>
+        </div>
+        <app-loading-spinner [isLoading]="historyLoading" label="Refreshing history..."></app-loading-spinner>
+        <div class="history-list">
+          <div class="history-item" *ngFor="let item of operationHistory | slice:0:5">
+            <strong>{{ item.operation }}</strong>
+            <span>{{ item.thisValue }} {{ item.thisUnit }} → {{ item.resultString || ((item.resultValue | number:'1.0-4') + ' ' + (item.resultUnit || '')) }}</span>
+          </div>
+          <p *ngIf="!operationHistory.length" class="empty-state">No operation history yet.</p>
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <section class="history-section">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>{{ measurementTypes[selectedType].label }} history</h2>
+          <p>Backend records filtered by measurement type.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Operation</th>
+              <th>Input</th>
+              <th>Output</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of typeHistory | slice:0:8">
+              <td>{{ item.operation }}</td>
+              <td>{{ item.thisValue }} {{ item.thisUnit }} / {{ item.thatValue }} {{ item.thatUnit }}</td>
+              <td>{{ item.resultString || ((item.resultValue | number:'1.0-4') + ' ' + (item.resultUnit || '')) }}</td>
+              <td>{{ item.error ? 'Error' : 'OK' }}</td>
+            </tr>
+            <tr *ngIf="!typeHistory.length">
+              <td colspan="4" class="empty-state cell">No records available for this type yet.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Error history</h2>
+          <p>Failed requests saved by the backend.</p>
+        </div>
+      </div>
+      <div class="history-list compact">
+        <div class="history-item danger" *ngFor="let item of errorHistory | slice:0:6">
+          <strong>{{ item.operation }}</strong>
+          <span>{{ item.errorMessage || 'Unknown error' }}</span>
+        </div>
+        <p *ngIf="!errorHistory.length" class="empty-state">No backend errors recorded.</p>
+      </div>
+    </div>
+  </section>
+</div>

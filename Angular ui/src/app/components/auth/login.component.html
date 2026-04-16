@@ -1,0 +1,33 @@
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="brand-mark">QM</div>
+    <p class="eyebrow">Angular + Spring Boot</p>
+    <h1>Quantity Measurement App</h1>
+    <p class="subtitle">
+      Compare, convert, add, subtract, and divide measurements across length, weight,
+      volume, and temperature using your backend APIs.
+    </p>
+
+    <app-error-banner [message]="error"></app-error-banner>
+    <app-loading-spinner [isLoading]="isLoading" label="Completing sign-in..."></app-loading-spinner>
+
+    <div class="actions">
+      <button class="primary-btn" type="button" (click)="signInWithGoogle()">
+        Continue with Google
+      </button>
+      <button class="secondary-btn" type="button" (click)="continueAsGuest()">
+        Explore as guest
+      </button>
+    </div>
+
+    <div class="note-box">
+      <h3>Why Google sign-in?</h3>
+      <p>
+        Your backend currently exposes OAuth-based authentication. Quantity APIs are public,
+        so guest mode also works for measurement operations.
+      </p>
+    </div>
+
+    <a routerLink="/measurement" class="text-link">Open measurement dashboard</a>
+  </div>
+</div>
