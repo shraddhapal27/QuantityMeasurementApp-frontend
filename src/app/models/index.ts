@@ -6,6 +6,7 @@ export interface Unit {
 export interface QuantityDTO {
   value: number;
   unit: string;
+  measurementType: string;
 }
 
 export interface QuantityInputDTO {
@@ -62,11 +63,20 @@ export interface ConversionRequest {
   toUnit: string;
 }
 
-export interface ComparisonRequest {
-  value1: number;
-  unit1: string;
-  value2: number;
-  unit2: string;
+export interface QuantityMeasurementDTO {
+  thisValue: number;
+  thisUnit: string;
+  thisMeasurementType: string;
+  thatValue?: number;
+  thatUnit?: string;
+  thatMeasurementType?: string;
+  operation: string;
+  resultString?: string;
+  resultValue: number;
+  resultUnit?: string;
+  resultMeasurementType?: string;
+  errorMessage?: string;
+  error: boolean;
 }
 
 export interface ArithmeticRequest {

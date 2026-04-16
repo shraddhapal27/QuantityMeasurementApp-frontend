@@ -124,6 +124,20 @@ export class AuthService {
     );
   }
 
+  authenticateWithToken(token: string): Observable<UserInfo> {
+    localStorage.setItem('auth_token', token);
+    this.authToken$.next(token);
+    this.isAuthenticatedSubject$.next(true);
+
+    return this.http.get<UserInfo>(`${this.apiUrl}/me`).pipe(
+      tap((user) => {
+        localStorage.setItem('current_user', JSON.stringify(user));
+        this.currentUser$.next(user);
+      }),
+      catchError(this.handleError)
+    );
+  }
+
   logout(): void {
     localStorage.removeItem('auth_token');
     localStorage.removeItem('current_user');

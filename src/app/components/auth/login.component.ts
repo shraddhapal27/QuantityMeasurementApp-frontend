@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { Router, RouterModule, ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { LoadingSpinnerComponent } from '../shared/loading-spinner.component';
 
@@ -94,6 +94,19 @@ import { LoadingSpinnerComponent } from '../shared/loading-spinner.component';
           >
             {{ isLoading ? 'Logging in...' : 'Login' }}
           </button>
+
+          <button
+            type="button"
+            class="btn btn-secondary w-full justify-center text-lg mt-3"
+            [disabled]="isLoading"
+            (click)="loginWithGoogle()"
+          >
+            Login with Google
+          </button>
+
+          <p class="text-sm text-text-secondary mt-2">
+            Use Google login because this backend currently supports OAuth2 login only.
+          </p>
         </form>
 
         <div class="mt-6 border-t pt-4">
@@ -123,7 +136,8 @@ export class LoginComponent implements OnInit {
   constructor(
     private fb: FormBuilder,
     private authService: AuthService,
-    private router: Router
+    private router: Router,
+    private route: ActivatedRoute
   ) {
     this.loginForm = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
@@ -131,7 +145,26 @@ export class LoginComponent implements OnInit {
     });
   }
 
-  ngOnInit(): void {}
+  ngOnInit(): void {
+    const token = this.route.snapshot.queryParamMap.get('token');
+    if (token) {
+      this.isLoading = true;
+      this.authService.authenticateWithToken(token).subscribe({
+        next: () => {
+          this.isLoading = false;
+          this.router.navigate(['/measurement']);
+        },
+        error: (err) => {
+          this.isLoading = false;
+          this.error = err.message;
+        },
+      });
+    }
+  }
+
+  loginWithGoogle(): void {
+    window.location.href = 'http://localhost:8080/oauth2/authorization/google';
+  }
 
   onSubmit(): void {
     if (this.loginForm.invalid) {

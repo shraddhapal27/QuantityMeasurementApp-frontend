@@ -1,13 +1,51 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+:root {
+  --primary: #8B5E3C;
+  --primary-dark: #6E462A;
+  --primary-light: #F5EDE6;
+  --accent: #A67B5B;
+  --accent-light: #F3E7DD;
+  --danger: #8B3A3A;
+  --danger-light: #F5DADA;
+  --warning: #C68642;
+  --bg: #FAF7F4;
+  --surface: #FFFFFF;
+  --surface-2: #F9F5F1;
+  --border: #E8DED6;
+  --text-primary: #3E2C23;
+  --text-secondary: #6E5A4E;
+  --text-muted: #A89B91;
+  --font-body: 'Roboto', sans-serif;
+  --font-display: 'Roboto', sans-serif;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --header-height: 64px;
+  --sidebar-width: 300px;
+  --shadow-sm: 0 6px 16px rgba(62, 44, 35, 0.08);
+  --shadow-md: 0 14px 38px rgba(62, 44, 35, 0.08);
+  --shadow-lg: 0 18px 50px rgba(62, 44, 35, 0.12);
+}
 
-* {
-  @apply transition-colors duration-200;
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
 }
 
 body {
-  @apply bg-surface text-text-primary font-sans;
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text-primary);
+}
+
+button, input, select {
+  font: inherit;
 }
 
 .btn {

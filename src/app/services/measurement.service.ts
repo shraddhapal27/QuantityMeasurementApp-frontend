@@ -6,11 +6,11 @@ import { environment } from '../../environments/environment';
 import {
   QuantityDTO,
   HistoryRecord,
-  ApiResponse,
   MeasurementType,
   ActionType,
   Operator,
   MeasurementState,
+  QuantityMeasurementDTO,
 } from '../models';
 
 @Injectable({
@@ -113,19 +113,20 @@ export class MeasurementService {
     unit2: string
   ): Observable<any> {
     this.isLoading$.next(true);
+    const measurementType = this.getApiMeasurementType(this.state.selectedType);
     const request = {
-      thisQuantityDTO: { value: value1, unit: unit1 },
-      thatQuantityDTO: { value: value2, unit: unit2 },
+      thisQuantityDTO: { value: value1, unit: unit1, measurementType },
+      thatQuantityDTO: { value: value2, unit: unit2, measurementType },
     };
 
     return this.http
-      .post<ApiResponse<string>>(`${this.apiUrl}/quantities/compareWithSign`, request)
+      .post<QuantityMeasurementDTO>(`${this.apiUrl}/quantities/compare`, request)
       .pipe(
         tap((response) => {
           console.log('Compare response:', response);
           this.isLoading$.next(false);
-          if (response.success && response.data) {
-            const comparisonSymbol = response.data;
+          if (response) {
+            const comparisonSymbol = response.resultString === 'true' ? '=' : '!=';
             const expression = `from ${value1} ${unit1} to ${value2} ${unit2}`;
             this.result$.next(comparisonSymbol);
             this.saveToHistory({
@@ -135,7 +136,7 @@ export class MeasurementService {
               result: comparisonSymbol,
             });
           } else {
-            const errorMsg = response.error?.message || 'Comparison failed';
+            const errorMsg = 'Comparison failed';
             console.error('Comparison error:', errorMsg);
             this.error$.next(errorMsg);
           }
@@ -157,22 +158,20 @@ export class MeasurementService {
   ): Observable<any> {
     console.log('Converting:', value, fromUnit, toUnit);
     this.isLoading$.next(true);
+    const measurementType = this.getApiMeasurementType(this.state.selectedType);
     const request = {
-      value,
-      unit: fromUnit,
+      thisQuantityDTO: { value, unit: fromUnit, measurementType },
+      thatQuantityDTO: { value: 0, unit: toUnit, measurementType },
     };
 
     return this.http
-      .post<ApiResponse<QuantityDTO>>(
-        `${this.apiUrl}/quantities/convert/${toUnit}`,
-        request
-      )
+      .post<QuantityMeasurementDTO>(`${this.apiUrl}/quantities/convert`, request)
       .pipe(
         tap((response) => {
           console.log('Convert response:', response);
           this.isLoading$.next(false);
-          if (response.success && response.data) {
-            const resultValue = response.data.value;
+          if (response) {
+            const resultValue = response.resultValue;
             const formattedValue = this.formatNumber(resultValue);
             const result = `${formattedValue} ${toUnit}`;
             this.result$.next(result);
@@ -183,7 +182,7 @@ export class MeasurementService {
               result: result,
             });
           } else {
-            const errorMsg = response.error?.message || 'Conversion failed';
+            const errorMsg = 'Conversion failed';
             console.error('Conversion error:', errorMsg);
             this.error$.next(errorMsg);
           }
@@ -210,24 +209,21 @@ export class MeasurementService {
     const endpoint =
       operator === '+' ? 'add' : operator === '-' ? 'subtract' : operator === '/' ? 'divide' : 'subtract';
 
+    const measurementType = this.getApiMeasurementType(this.state.selectedType);
     const request = {
-      thisQuantityDTO: { value: value1, unit: unit1 },
-      thatQuantityDTO: { value: value2, unit: unit2 },
+      thisQuantityDTO: { value: value1, unit: unit1, measurementType },
+      thatQuantityDTO: { value: value2, unit: unit2, measurementType },
     };
 
     return this.http
-      .post<ApiResponse<any>>(
-        `${this.apiUrl}/quantities/${endpoint}`,
-        request
-      )
+      .post<QuantityMeasurementDTO>(`${this.apiUrl}/quantities/${endpoint}`, request)
       .pipe(
         tap((response) => {
           console.log('Arithmetic response:', response);
           this.isLoading$.next(false);
-          if (response.success && response.data) {
-            const resultValue = response.data.value || response.data;
-            const resultUnit = response.data.unit || unit1;
-            // Round to 2 decimal places and remove trailing zeros
+          if (response) {
+            const resultValue = response.resultValue;
+            const resultUnit = response.resultUnit || unit1;
             const formattedValue = this.formatNumber(resultValue);
             const result = `${formattedValue} ${resultUnit}`;
             this.result$.next(result);
@@ -238,7 +234,7 @@ export class MeasurementService {
               result: result,
             });
           } else {
-            const errorMsg = response.error?.message || 'Arithmetic failed';
+            const errorMsg = 'Arithmetic failed';
             console.error('Arithmetic error:', errorMsg);
             this.error$.next(errorMsg);
           }
@@ -273,29 +269,22 @@ export class MeasurementService {
     return parseFloat(rounded.toFixed(2)).toString();
   }
 
+  private getApiMeasurementType(type: MeasurementType): string {
+    return type === 'LENGTH'
+      ? 'LengthUnit'
+      : type === 'WEIGHT'
+      ? 'WeightUnit'
+      : type === 'VOLUME'
+      ? 'VolumeUnit'
+      : type === 'TEMPERATURE'
+      ? 'TemperatureUnit'
+      : type;
+  }
+
   private loadHistory(): void {
-    this.http
-      .get<ApiResponse<HistoryRecord[]>>(`${this.apiUrl}/quantities/history`)
-      .pipe(
-        tap((response) => {
-          if (response.success && response.data) {
-            this.history$.next(response.data);
-          }
-        }),
-        catchError((error: HttpErrorResponse) => {
-          // Silently ignore 401 errors during initial load (user not authenticated yet)
-          if (error.status === 401) {
-            return throwError(() => null);
-          }
-          console.error('Failed to load history', error);
-          return throwError(() => error);
-        })
-      )
-      .subscribe({
-        error: () => {
-          // Silently handle subscription errors
-        }
-      });
+    // The backend currently exposes history endpoints by operation/type only.
+    // For the frontend, keep local session history until a general history API is added.
+    this.history$.next([]);
   }
 
   clearHistory(): void {
